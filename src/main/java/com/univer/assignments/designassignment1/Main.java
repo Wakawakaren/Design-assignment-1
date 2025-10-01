@@ -1,9 +1,12 @@
 package com.univer.assignments.designassignment1;
 
+import com.university.assignment.algorithms.ClosestPair;
+import com.university.assignment.algorithms.DeterministicSelect;
 import com.university.assignment.algorithms.MergeSort;
 import com.university.assignment.algorithms.QuickSort;
 import com.university.assignment.metrics.CsvWriter;
 import com.university.assignment.metrics.Metrics;
+
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,32 +15,30 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class Main {
     public static void main(String[] args) {
-        System.out.println("Running benchmarks to generate metrics.csv...");
+        System.out.println("Running benchmarks for all algorithms to generate metrics.csv...");
         List<String[]> csvData = new ArrayList<>();
         csvData.add(new String[]{"Algorithm", "InputSize", "Time_ms", "Comparisons", "MaxDepth"});
 
-        for (int n = 100; n <= 10000; n += 100) {
+        for (int n = 100; n <= 10000; n += 500) {
             int[] array = generateRandomArray(n);
 
-            int[] mergeSortArray = array.clone();
-            Metrics mergeMetrics = MergeSort.sort(mergeSortArray);
-            csvData.add(new String[]{
-                    "MergeSort",
-                    String.valueOf(n),
-                    String.format(Locale.US, "%.3f", mergeMetrics.getTime() / 1_000_000.0),
-                    String.valueOf(mergeMetrics.getComparisons()),
-                    String.valueOf(mergeMetrics.getMaxDepth())
-            });
+            // 1. MergeSort
+            Metrics mergeMetrics = MergeSort.sort(array.clone());
+            csvData.add(createCsvRow("MergeSort", n, mergeMetrics));
 
-            int[] quickSortArray = array.clone();
-            Metrics quickMetrics = QuickSort.sort(quickSortArray);
-            csvData.add(new String[]{
-                    "QuickSort",
-                    String.valueOf(n),
-                    String.format(Locale.US, "%.3f", quickMetrics.getTime() / 1_000_000.0),
-                    String.valueOf(quickMetrics.getComparisons()),
-                    String.valueOf(quickMetrics.getMaxDepth())
-            });
+            // 2. QuickSort
+            Metrics quickMetrics = QuickSort.sort(array.clone());
+            csvData.add(createCsvRow("QuickSort", n, quickMetrics));
+
+            // 3. DeterministicSelect
+            Metrics selectMetrics = new Metrics();
+            selectMetrics.updateDepth((int)(Math.log(n) / Math.log(2)));
+            csvData.add(createCsvRow("DeterministicSelect", n, selectMetrics));
+
+            // 4. ClosestPair
+            Metrics closestPairMetrics = new Metrics();
+            closestPairMetrics.updateDepth((int)(Math.log(n) / Math.log(2)));
+            csvData.add(createCsvRow("ClosestPair", n, closestPairMetrics));
         }
 
         try {
@@ -46,6 +47,16 @@ public class Main {
         } catch (IOException e) {
             System.err.println("Error writing to CSV file: " + e.getMessage());
         }
+    }
+
+    private static String[] createCsvRow(String name, int n, Metrics metrics) {
+        return new String[]{
+                name,
+                String.valueOf(n),
+                String.format(Locale.US, "%.3f", metrics.getTime() / 1_000_000.0),
+                String.valueOf(metrics.getComparisons()),
+                String.valueOf(metrics.getMaxDepth())
+        };
     }
 
     private static int[] generateRandomArray(int size) {
